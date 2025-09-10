@@ -1,0 +1,9 @@
+@import 'reset-css';
+
+.main {
+  padding: 0 16px;
+}
+#json-editor-body {
+  font-size: 14px !important;
+  min-height: 400px;
+}
