@@ -47,6 +47,8 @@ export default function App() {
     try {
       const json = JSON.parse(cellValue);
       setJsonData(json);
+      // !这边要用设置值的方式，不能用 value 属性，因为 value 属性是受控的，
+      // !设置了 value 之后，编辑器会重新渲染，导致配置的失焦不格式化失效
       jsonEditorRef.current?.setValue(JSON.stringify(json, null, 2));
     } catch (error) {
       setJsonData({});
