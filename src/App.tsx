@@ -133,7 +133,7 @@ export default function App() {
    * @param monaco Monaco实例
    */
   const handleEditorMount = (
-    editor: editor.IStandaloneCodeEditor,
+    editor: editor.IStandaloneCodeEditor
     // monaco: Monaco
   ) => {
     jsonEditorRef.current = editor;
@@ -151,6 +151,13 @@ export default function App() {
     isOnblurFormatRef.current = isOnblurFormat;
   }, [isOnblurFormat]);
 
+  const JumpToOfficialGroup = () => {
+    window.open(
+      "https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=954udc76-70e7-47c6-93eb-72da9f7f3b82",
+      "_blank"
+    );
+  };
+  
   return (
     <main className="main">
       <div
@@ -175,6 +182,15 @@ export default function App() {
         >
           失焦时格式化
         </Checkbox>
+
+        {/* 群链接 */}
+        <Button
+          style={{ marginLeft: "auto" }}
+          theme="borderless"
+          onClick={JumpToOfficialGroup}
+        >
+          官方群
+        </Button>
       </div>
 
       <JsonEditor
