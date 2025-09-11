@@ -7,10 +7,9 @@ const INIT_SCHEMA = {};
 interface JsonEditorProps extends EditorProps {
   onEditorMount?: (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => void;
   handleChange?: (value?: string, event?: editor.IModelContentChangedEvent) => void;
-  height?: string;
 }
 
-const JsonEditor = ({ onEditorMount, value, handleChange, height }: JsonEditorProps) => {
+const JsonEditor = ({ onEditorMount, value, handleChange, height, defaultValue }: JsonEditorProps) => {
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
   const handleEditorDidMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
@@ -25,7 +24,7 @@ const JsonEditor = ({ onEditorMount, value, handleChange, height }: JsonEditorPr
       onMount={handleEditorDidMount}
       height={height || "100vh"}
       defaultLanguage="javascript"
-      defaultValue={JSON.stringify(INIT_SCHEMA, null, 2)}
+      defaultValue={defaultValue || JSON.stringify(INIT_SCHEMA, null, 2)}
       value={value}
       onChange={handleChange}
       theme="vs-dark"
