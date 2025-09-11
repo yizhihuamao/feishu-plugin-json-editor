@@ -444,6 +444,32 @@ ${indent(4)}},
 
   const scripts = `(()=>{
   /**
+   * 缩进方法
+   */
+  const indent = (num) => {
+    return " ".repeat(num);
+  };
+
+  /**
+   * 通用替换方法
+   * @param {*} template
+   * @param {*} fields
+   * @returns
+   */
+  const replaceVariables = (template, fields) => {
+    if (!template || !fields) return template;
+
+    let result = template;
+    // 替换所有 {数字} 格式的占位符
+    for (let i = 0; i < fields.length; i++) {
+      const replacement = \`{\${fields[i]}}\`;
+      result = result
+        .replace(new RegExp(\`\\\\{\${i}\\\\}\`, "g"), replacement)
+        .replace(": ", "_");
+    }
+    return result;
+  };
+  /**
    * 生成输出
    * @param {*} prefix
    * @param {*} resData
