@@ -1,8 +1,19 @@
 @import 'reset-css';
 
 .main {
-  padding: 0 16px;
+  /* padding: 0 16px; */
 }
+
+.json-editor-modal {
+  padding: 0 4px !important;
+}
+.json-editor-modal .semi-modal-withIcon {
+  margin-left: 0;
+}
+.semi-collapse-content {
+  padding: 4px 4px 8px 4px !important;
+}
+
 #json-editor-body {
   font-size: 14px !important;
   min-height: 400px;

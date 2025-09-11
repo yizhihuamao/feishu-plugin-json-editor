@@ -1,6 +1,6 @@
 import "./App.css";
 import { bitable, IEventCbCtx } from "@lark-base-open/js-sdk";
-import { Button, Checkbox, TextArea, Toast } from "@douyinfe/semi-ui";
+import { Button, Checkbox, Collapse, Modal, Toast } from "@douyinfe/semi-ui";
 import { useState, useEffect, useRef } from "react";
 import JsonEditor from "./components/JsonEditor";
 import { editor } from "monaco-editor";
@@ -260,7 +260,9 @@ export default function App() {
     isAutoSaveRef.current = isAutoSave;
   }, [isAutoSave]);
 
-  const JumpToOfficialGroup = () => {
+  const JumpToOfficialGroup = (e: any) => {
+    // 防止冒泡
+    e.stopPropagation();
     window.open(
       "https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=954udc76-70e7-47c6-93eb-72da9f7f3b82",
       "_blank"
@@ -429,20 +431,27 @@ ${indent(4)}},
     }
   };
 
-  const [textAreaValue, setTextAreaValue] = useState("alert(123)");
+  const [textAreaValue, setTextAreaValue] = useState("");
   const handleTextAreaChange = (value?: string) => {
     if (!value) return;
-    console.log('%c [ value ]-435', 'font-size:13px; background:pink; color:#bf2c9f;', value)
-    // console.log("TextArea changed:", eval(value));
-    // 存储前换行处理下，不然会报错
-    // const formattedValue = value.replace(/\n/g, "\n");
     setTextAreaValue(value);
   };
-  const handleTextAreaBtnClick = () => {
-    console.log('%c [  ]-441', 'font-size:13px; background:pink; color:#bf2c9f;', textAreaValue)
+  const handleTextAreaBtnClick = (e: any) => {
+    // 防止冒泡
+    e.stopPropagation();
     try {
       const result = eval(textAreaValue);
-      console.log("TextArea evaluated:", result);
+      Modal.info({
+        modalContentClass: "json-editor-modal",
+        title: "执行结果",
+        content: (
+          // <div>
+          //   <pre>{result}</pre>
+          // </div>
+          <JsonEditor defaultValue={result} height="200px" />
+        ),
+        onOk() {},
+      });
     } catch (error) {
       console.error("Error evaluating TextArea:", error);
     }
@@ -467,91 +476,105 @@ ${indent(4)}},
 
   return (
     <main className="main">
-      {/* <TextArea onChange={handleTextAreaChange}>
-        sss
-      </TextArea> */}
+      <Collapse defaultActiveKey={["2"]} keepDOM accordion>
+        <Collapse.Panel
+          header="自定义处理脚本："
+          itemKey="1"
+          extra={<Button onClick={handleTextAreaBtnClick}>测试</Button>}
+        >
+          <JsonEditor
+            height="calc(100vh - 200px)"
+            onEditorMount={handleEditorMount2}
+            handleChange={handleTextAreaChange}
+          />
+        </Collapse.Panel>
+        <Collapse.Panel
+          header={`更新单元格(当前：${currentRowData?.['场景描述'] || '未选中'})：`}
+          itemKey="2"
+          extra={
+            <Button
+              style={{ marginLeft: "auto" }}
+              theme="borderless"
+              onClick={JumpToOfficialGroup}
+            >
+              官方群
+            </Button>
+          }
+        >
+          <div
+            style={{
+              marginBottom: 12,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Button theme="solid" onClick={() => updateRecord()}>
+              更新到单元格
+            </Button>
+            <Button theme="solid" onClick={() => format()}>
+              格式化
+            </Button>
+            <Button theme="solid" onClick={() => generateTimelineEventCode()}>
+              生成Timeline事件代码
+            </Button>
+          </div>
+          <div style={{ marginBottom: "12px" }}>
+            <Checkbox
+              style={{ marginLeft: "8px" }}
+              checked={isOnblurFormat}
+              onChange={(e) => {
+                setIsOnblurFormat(e.target.checked || false);
+              }}
+            >
+              失焦时格式化
+            </Checkbox>
+            <Checkbox
+              style={{ marginLeft: "8px" }}
+              checked={isAutoSave}
+              onChange={async (e) => {
+                const checked = e.target.checked || false;
+                setIsAutoSave(checked);
 
-      <JsonEditor
-        height="250px"
+                // 如果勾选自动保存，立即执行一次保存
+                if (
+                  checked &&
+                  canSave &&
+                  fieldId &&
+                  recordId &&
+                  !isSwitchingFieldRef.current
+                ) {
+                  const table = await bitable.base.getActiveTable();
+                  await table.setCellValue(
+                    fieldId,
+                    recordId,
+                    // JSON.stringify(jsonData, null, 2)
+                    jsonData
+                  );
+                  Toast.success("已自动保存");
+                }
+              }}
+            >
+              自动保存
+            </Checkbox>
+          </div>
+
+          <JsonEditor
+            height="calc(100vh - 200px)"
+            onEditorMount={handleEditorMount}
+            handleChange={handleJsonEditChange}
+          />
+        </Collapse.Panel>
+      </Collapse>
+      {/* <h4 style={{ marginBottom: 4 }}>
+        自定义处理脚本：
+        <Button onClick={() => handleTextAreaBtnClick()}>测试</Button>
+      </h4> */}
+      {/* <JsonEditor
+        height="300px"
         onEditorMount={handleEditorMount2}
         handleChange={handleTextAreaChange}
-      />
-      <Button onClick={() => handleTextAreaBtnClick()}>按钮</Button>
-      <div
-        style={{ marginBottom: "12px", display: "flex", alignItems: "center" }}
-      >
-        <Button theme="solid" onClick={() => updateRecord()}>
-          更新到单元格
-        </Button>
-        <Button
-          style={{ marginLeft: "8px" }}
-          theme="solid"
-          onClick={() => format()}
-        >
-          格式化
-        </Button>
-        <Button
-          style={{ marginLeft: "8px" }}
-          theme="solid"
-          onClick={() => generateTimelineEventCode()}
-        >
-          生成Timeline事件代码
-        </Button>
-
-        {/* 群链接 */}
-        <Button
-          style={{ marginLeft: "auto" }}
-          theme="borderless"
-          onClick={JumpToOfficialGroup}
-        >
-          官方群
-        </Button>
-      </div>
-      <div style={{ marginBottom: "12px" }}>
-        <Checkbox
-          style={{ marginLeft: "8px" }}
-          checked={isOnblurFormat}
-          onChange={(e) => {
-            setIsOnblurFormat(e.target.checked || false);
-          }}
-        >
-          失焦时格式化
-        </Checkbox>
-        <Checkbox
-          style={{ marginLeft: "8px" }}
-          checked={isAutoSave}
-          onChange={async (e) => {
-            const checked = e.target.checked || false;
-            setIsAutoSave(checked);
-
-            // 如果勾选自动保存，立即执行一次保存
-            if (
-              checked &&
-              canSave &&
-              fieldId &&
-              recordId &&
-              !isSwitchingFieldRef.current
-            ) {
-              const table = await bitable.base.getActiveTable();
-              await table.setCellValue(
-                fieldId,
-                recordId,
-                // JSON.stringify(jsonData, null, 2)
-                jsonData
-              );
-              Toast.success("已自动保存");
-            }
-          }}
-        >
-          自动保存
-        </Checkbox>
-      </div>
-
-      <JsonEditor
-        height="calc(100vh - 250px - 12px - 32px - 24px - 12px)"
-        onEditorMount={handleEditorMount}
-        handleChange={handleJsonEditChange}
-      />
+      /> */}
     </main>
   );
 }
