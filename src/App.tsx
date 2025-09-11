@@ -17,7 +17,7 @@ export default function App() {
   const [fieldId, setFieldId] = useState<string | undefined>(""); // 当前选中的fieldId
   const [recordId, setRecordId] = useState<string | undefined>(""); // 当前选中的recordId
   const [jsonData, setJsonData] = useState<string>("string"); // 当前编辑的json数据
-  const [isOnblurFormat, setIsOnblurFormat] = useState<boolean>(true); // 是否失焦时格式化
+  const [isOnblurFormat, setIsOnblurFormat] = useState<boolean>(false); // 是否失焦时格式化
   const [isAutoSave, setIsAutoSave] = useState<boolean>(true); // 是否自动保存
   const [canSave, setCanSave] = useState(true); // 检查当前是否能保存
 
@@ -264,7 +264,7 @@ export default function App() {
     isAutoSaveRef.current = isAutoSave;
   }, [isAutoSave]);
 
-  const JumpToOfficialGroup = (e: any) => {
+  const JumpToOfficialGroup = (e: React.MouseEvent) => {
     // 防止冒泡
     e.stopPropagation();
     window.open(
@@ -670,6 +670,15 @@ return output + \`/*\\n\${locales} */\`;
     }
     return "，当前：未选中";
   };
+  const format2 = (e: React.MouseEvent) => {
+    // 防止冒泡
+    e.stopPropagation();
+    if (jsonEditorRef2?.current) {
+      jsonEditorRef2?.current
+        ?.getAction?.("editor.action.formatDocument")
+        ?.run();
+    }
+  };
 
   return (
     <main className="main">
@@ -677,7 +686,12 @@ return output + \`/*\\n\${locales} */\`;
         <Collapse.Panel
           header={`自定义处理脚本${getCurrentCell()}`}
           itemKey="1"
-          // extra={<Button onClick={handleTextAreaBtnClick}>测试</Button>}
+          extra={
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Button onClick={format2}>格式化</Button>
+              <Button onClick={handleTextAreaBtnClick}>测试脚本</Button>
+            </div>
+          }
         >
           <JsonEditor
             defaultValue={textAreaValue}
