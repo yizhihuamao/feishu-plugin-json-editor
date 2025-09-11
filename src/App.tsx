@@ -422,28 +422,152 @@ ${indent(4)}},
     const table = await bitable.base.getActiveTable();
     const fieldMetaList = await table.getFieldMetaList();
 
-    const fieldId = getFieldIdByName("测试", fieldMetaList);
+    // const fieldId = getFieldIdByName("测试", fieldMetaList);
     // 写入这个单元格
     if (fieldId && recordId) {
       // const { output, locales } = generateOutput(
       //   "cdr_recording.cdr_advanced.detail.",
       //   [currentRowData]
       // );
-      const { output, locales } = eval(textAreaValue);
+      // const { output, locales } = eval(textAreaValue);
+      const output = eval(textAreaValue);
 
       await table.setCellValue(fieldId, recordId, output);
 
       // 更新到编辑器
-      jsonEditorRef.current?.setValue(output + `/*\n${locales}*/`);
+      jsonEditorRef.current?.setValue(output);
+      // jsonEditorRef.current?.setValue(output + `/*\n${locales}*/`);
 
       // Toast.success("写入成功");
     }
   };
 
+  const scripts = `/**
+ * 飞书多维表格自定义脚本
+ * 通过 eval 方法计算出值，然后写入到单元格
+ */
+(()=>{
+  /**
+   * 生成输出
+   * @param {*} prefix
+   * @param {*} resData
+   * @returns
+   */
+  const generateOutput = (prefix, resData, isComment) => {
+    let locales = "";
+    let output = "";
+    const localeKeys = new Set(); // 用于检测重复键
+
+    resData.forEach((o) => {
+      // 每条记录的注释
+      let itemComments = "";
+      if (isComment) {
+        itemComments += \`\${indent(4)}// \${o["场景描述"]}\\n\`;
+        itemComments += \`\${indent(4)}// - event type: \${o["event type"]}\\n\`;
+        itemComments += \`\${indent(4)}// - event name: \${o["event name"]}\\n\`;
+        itemComments += \`\${indent(4)}// - 字段: \${o["event content"]?.replace(
+          /\\n/g,
+          ", "
+        )}\\n\`;
+      }
+
+      // 字段数组
+      const fields = o["event content"]
+        ?.split("\\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      // 翻译内容数组
+      const translations = o["翻译内容"]
+        ?.split("\\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
+      if (isComment) {
+        itemComments += \`\${indent(4)}// - 输出:\\n\`;
+        translations.forEach((line) => {
+          itemComments += \`\${indent(4)}//\${indent(8)}\${replaceVariables(
+            line,
+            fields
+          )}\\n\`;
+        });
+      }
+
+      const title = replaceVariables(translations?.[0], fields);
+      // content 不一定有
+      const content = translations?.[1]
+        ? "\\n        " + replaceVariables(translations?.[1], fields)
+        : "";
+      const eventTypeU = o["event type"].toUpperCase();
+      const eventNameU = o["event name"].toUpperCase();
+
+      const contentLocalesKey = content
+        ? \`\\n\${indent(12)}contentKey: "\${o["event type"]}_\${
+            o["event name"]
+          }_content",\`
+        : "";
+      const variables = fields
+        ? \`\\n\${indent(12)}variables: [\${fields
+            ?.map((f) => \`"\${f}"\`)
+            .join(", ")}],\`
+        : "";
+
+      // 每条记录的代码
+      const itemCode = \`const res = { // del\\n\${indent(
+        4
+      )}[\\\`\\\${EventType.\${eventTypeU}}_\\\${EventName.\${eventNameU}}\\\`]: {
+\${indent(8)}default: {
+\${indent(12)}titleKey: "\${o["event type"]}_\${
+        o["event name"]
+      }_title",\${contentLocalesKey}\${variables}
+\${indent(8)}},
+\${indent(4)}},
+} // del
+\`;
+
+      // 先注释后代码的格式
+      output += itemComments + itemCode + "\\n";
+
+      const titleKey = \`"\${prefix}\${o["event type"]}_\${o["event name"]}_title"\`;
+      const contentKey = content
+        ? \`"\${prefix}\${o["event type"]}_\${o["event name"]}_content"\`
+        : "";
+
+      // 检测title键是否重复
+      const titleLine = \`\${titleKey}: "\${title?.trim()}",\`;
+      if (localeKeys.has(titleKey)) {
+        locales += \`\${indent(4)}// \${titleLine} // 重复键，需要人工核对\\n\`;
+      } else {
+        localeKeys.add(titleKey);
+        locales += \`\${indent(4)}\${titleLine}\\n\`;
+      }
+
+      // 检测content键是否重复（如果存在）
+      if (content && contentKey) {
+        const contentLine = \`\${contentKey}: "\${content?.trim()}",\`;
+        if (localeKeys.has(contentKey)) {
+          locales += \`\${indent(4)}// \${contentLine} // 重复键，需要人工核对\\n\`;
+        } else {
+          localeKeys.add(contentKey);
+          locales += \`\${indent(4)}\${contentLine}\\n\`;
+        }
+      }
+    });
+    return {
+      output,
+      locales,
+    };
+  };
+      const { output,locales } = generateOutput("cdr_recording.cdr_advanced.detail.", [currentRowData]);
+
+// return JSON.stringify(currentRowData)
+return output + \`/*\\n\${locales} */\`;
+})()`
+
   // 自定义脚本内容
-  const [textAreaValue, setTextAreaValue] = useState(`(()=>{
-  return currentRowData['通话场景'];
-})()`);
+  const [textAreaValue, setTextAreaValue] = useState(scripts);
+//   const [textAreaValue, setTextAreaValue] = useState(`(()=>{
+//   return currentRowData['通话场景'];
+// })()`);
   const handleTextAreaChange = (value?: string) => {
     if (!value) return;
     setTextAreaValue(value);
@@ -464,7 +588,7 @@ ${indent(4)}},
           // <div>
           //   <pre>{result}</pre>
           // </div>
-          <JsonEditor defaultValue={result} height="200px" />
+          <JsonEditor defaultValue={result} height="400px" />
         ),
         onOk() {},
       });
@@ -505,15 +629,15 @@ ${indent(4)}},
 
   return (
     <main className="main">
-      <Collapse defaultActiveKey={["2"]} keepDOM accordion>
+      <Collapse defaultActiveKey={["2"]} keepDOM>
         <Collapse.Panel
           header={`自定义处理脚本${getCurrentCell()}`}
           itemKey="1"
-          extra={<Button onClick={handleTextAreaBtnClick}>测试</Button>}
+          // extra={<Button onClick={handleTextAreaBtnClick}>测试</Button>}
         >
           <JsonEditor
             defaultValue={textAreaValue}
-            height="calc(100vh - 200px)"
+            height="400px"
             onEditorMount={handleEditorMount2}
             handleChange={handleTextAreaChange}
           />
@@ -546,7 +670,7 @@ ${indent(4)}},
               格式化
             </Button>
             <Button theme="solid" onClick={() => generateTimelineEventCode()}>
-              生成Timeline事件代码
+              生成代码
             </Button>
           </div>
           <div style={{ marginBottom: "12px" }}>
@@ -590,7 +714,7 @@ ${indent(4)}},
           </div>
 
           <JsonEditor
-            height="calc(100vh - 200px)"
+            height="400px"
             onEditorMount={handleEditorMount}
             handleChange={handleJsonEditChange}
           />
