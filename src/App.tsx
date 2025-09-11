@@ -3,7 +3,6 @@ import { bitable, IEventCbCtx } from "@lark-base-open/js-sdk";
 import { Button, Checkbox, Toast } from "@douyinfe/semi-ui";
 import { useState, useEffect, useRef } from "react";
 import JsonEditor from "./components/JsonEditor";
-import { Monaco } from "@monaco-editor/react";
 import { editor } from "monaco-editor";
 
 interface Selection {
@@ -17,7 +16,7 @@ interface Selection {
 export default function App() {
   const [fieldId, setFieldId] = useState<string | undefined>(""); // 当前选中的fieldId
   const [recordId, setRecordId] = useState<string | undefined>(""); // 当前选中的recordId
-  const [jsonData, setJsonData] = useState<Record<string, any>>({}); // 当前编辑的json数据
+  const [jsonData, setJsonData] = useState<string>("string"); // 当前编辑的json数据
   const [isOnblurFormat, setIsOnblurFormat] = useState<boolean>(true); // 是否失焦时格式化
   const [isAutoSave, setIsAutoSave] = useState<boolean>(true); // 是否自动保存
   const [canSave, setCanSave] = useState(true); // 检查当前是否能保存
@@ -26,6 +25,63 @@ export default function App() {
   const isAutoSaveRef = useRef(false);
   const isSwitchingFieldRef = useRef(false); // 标记是否正在切换字段
   const jsonEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const [currentRowData, setCurrentRowData] = useState<any>(null);
+
+  /**
+   * 根据元信息，转换当前行数据为JSON格式
+   * @param currentRowData 当前行数据
+   * @param fieldMetaList 字段元信息列表
+   * @returns 转换后的JSON对象
+   */
+  const transformData = (
+    currentRowData: { fields: any },
+    fieldMetaList: any[]
+  ) => {
+    const result: any = {};
+
+    // 创建字段ID到名称的映射
+    const fieldMap: any = {};
+    fieldMetaList.forEach((field) => {
+      fieldMap[field.id] = field.name;
+    });
+
+    // 遍历currentRowData中的fields
+    Object.keys(currentRowData.fields).forEach((fieldId) => {
+      const fieldName = fieldMap[fieldId];
+      const fieldValues = currentRowData.fields[fieldId];
+
+      if (fieldName && fieldValues) {
+        let textValues = [];
+
+        if (Array.isArray(fieldValues)) {
+          // 处理数组类型的字段值
+          textValues = fieldValues
+            .filter((item) => item && item.text) // 过滤掉没有text的项
+            .map((item) => item.text);
+        } else if (fieldValues.text) {
+          // 处理对象类型的字段值
+          textValues = [fieldValues.text];
+        }
+
+        if (textValues.length > 0) {
+          result[fieldName] = textValues.join("\n");
+        }
+      }
+    });
+
+    return result;
+  };
+
+  /**
+   * 根据单元格名称获取单元格ID
+   * @param fieldName 字段名称
+   * @param fieldMetaList 字段元信息列表
+   * @return 字段ID或null
+   */
+  const getFieldIdByName = (fieldName: any, fieldMetaList: any[]) => {
+    const field = fieldMetaList.find((item) => item.name === fieldName);
+    return field ? field.id : null;
+  };
 
   /**
    * 选区变化事件处理
@@ -47,17 +103,32 @@ export default function App() {
     // 2. 通过fieldId和recordId获取具体cell的值
     const cellValue = await table.getCellString(fieldId, recordId);
 
+    // 3. 获取字段名称
+    // const field = await table.getFieldById(fieldId);
+    // const fieldName = await field.getName();
+
+    // 获取所有行的数据
+    // const fieldList = await table.getRecords({});
+    // 获取字段元信息，比如列名、描述等信息
+    const fieldMetaList = await table.getFieldMetaList();
+
+    // 查询当前行数据
+    // const currentRowData = fieldList.records.find((record) => record.recordId === recordId);
+    const currentRowData = await table.getRecordById(recordId);
+
+    // 保存当前行数据
+    setCurrentRowData(transformData(currentRowData, fieldMetaList));
+
     setFieldId(fieldId);
     setRecordId(recordId);
 
     try {
-      const json = JSON.parse(cellValue);
-      setJsonData(json);
+      setJsonData(cellValue);
       // !这边要用设置值的方式，不能用 value 属性，因为 value 属性是受控的，
       // !设置了 value 之后，编辑器会重新渲染，导致配置的失焦不格式化失效
-      jsonEditorRef.current?.setValue(JSON.stringify(json, null, 2));
+      jsonEditorRef.current?.setValue(cellValue);
     } catch (error) {
-      setJsonData({});
+      setJsonData("");
       jsonEditorRef.current?.setValue("{}");
     }
 
@@ -84,16 +155,17 @@ export default function App() {
   const updateRecord = async () => {
     const table = await bitable.base.getActiveTable();
 
-    if (!canSave) {
-      return Toast.error("JSON格式错误，无法更新");
-    }
+    // if (!canSave) {
+    //   return Toast.error("JSON格式错误，无法更新");
+    // }
     if (!fieldId || !recordId) {
       return Toast.error("请先选择一个单元格");
     }
     const res = await table.setCellValue(
       fieldId,
       recordId,
-      JSON.stringify(jsonData, null, 2)
+      // JSON.stringify(jsonData, null, 2)
+      jsonData
     );
 
     if (res) {
@@ -132,17 +204,23 @@ export default function App() {
   ) => {
     // 判断是否是合法的json，是的话更新，不是的话不能保存
     try {
-      const json = JSON.parse(value);
-      setJsonData(json);
+      // const json = JSON.parse(value);
+      setJsonData(value);
       setCanSave(true);
 
       // 自动保存逻辑 - 只有在不是切换字段的情况下才执行
-      if (isAutoSaveRef.current && !isSwitchingFieldRef.current && fieldId && recordId) {
+      if (
+        isAutoSaveRef.current &&
+        !isSwitchingFieldRef.current &&
+        fieldId &&
+        recordId
+      ) {
         const table = await bitable.base.getActiveTable();
         await table.setCellValue(
           fieldId,
           recordId,
-          JSON.stringify(json, null, 2)
+          // JSON.stringify(json, null, 2)
+          value
         );
       }
     } catch (e) {
@@ -189,6 +267,165 @@ export default function App() {
     );
   };
 
+  /**
+   * 缩进方法
+   */
+  const indent = (num: number) => {
+    return " ".repeat(num);
+  };
+
+  /**
+   * 通用替换方法
+   * @param {*} template
+   * @param {*} fields
+   * @returns
+   */
+  const replaceVariables = (template: any, fields: any) => {
+    if (!template || !fields) return template;
+
+    let result = template;
+    // 替换所有 {数字} 格式的占位符
+    for (let i = 0; i < fields.length; i++) {
+      const replacement = `{${fields[i]}}`;
+      result = result
+        .replace(new RegExp(`\\{${i}\\}`, "g"), replacement)
+        .replace(": ", "_");
+    }
+    return result;
+  };
+
+  /**
+   * 生成输出
+   * @param {*} prefix
+   * @param {*} resData
+   * @returns
+   */
+  const generateOutput = (prefix: any, resData: any, isComment?: boolean) => {
+    let locales = "";
+    let output = "";
+    const localeKeys = new Set(); // 用于检测重复键
+
+    resData.forEach((o: { [x: string]: any }) => {
+      // 每条记录的注释
+      let itemComments = "";
+      if (isComment) {
+        itemComments += `${indent(4)}// ${o["场景描述"]}\n`;
+        itemComments += `${indent(4)}// - event type: ${o["event type"]}\n`;
+        itemComments += `${indent(4)}// - event name: ${o["event name"]}\n`;
+        itemComments += `${indent(4)}// - 字段: ${o["event content"]?.replace(
+          /\n/g,
+          ", "
+        )}\n`;
+      }
+
+      // 字段数组
+      const fields = o["event content"]
+        ?.split("\n")
+        .map((line: string) => line.trim())
+        .filter((line: string | any[]) => line.length > 0);
+      // 翻译内容数组
+      const translations = o["翻译内容"]
+        ?.split("\n")
+        .map((line: string) => line.trim())
+        .filter((line: string | any[]) => line.length > 0);
+
+      if (isComment) {
+        itemComments += `${indent(4)}// - 输出:\n`;
+        translations.forEach((line: any) => {
+          itemComments += `${indent(4)}//${indent(8)}${replaceVariables(
+            line,
+            fields
+          )}\n`;
+        });
+      }
+
+      const title = replaceVariables(translations?.[0], fields);
+      // content 不一定有
+      const content = translations?.[1]
+        ? "\n        " + replaceVariables(translations?.[1], fields)
+        : "";
+      const eventTypeU = o["event type"].toUpperCase();
+      const eventNameU = o["event name"].toUpperCase();
+
+      const contentLocalesKey = content
+        ? `\n${indent(12)}contentKey: "${o["event type"]}_${
+            o["event name"]
+          }_content",`
+        : "";
+      const variables = fields
+        ? `\n${indent(12)}variables: [${fields
+            ?.map((f: any) => `"${f}"`)
+            .join(", ")}],`
+        : "";
+
+      // 每条记录的代码
+      const itemCode = `const res = { // del\n${indent(
+        4
+      )}[\`\${EventType.${eventTypeU}}_\${EventName.${eventNameU}}\`]: {
+${indent(8)}default: {
+${indent(12)}titleKey: "${o["event type"]}_${
+        o["event name"]
+      }_title",${contentLocalesKey}${variables}
+${indent(8)}},
+${indent(4)}},
+} // del
+`;
+
+      // 先注释后代码的格式
+      output += itemComments + itemCode + "\n";
+
+      const titleKey = `"${prefix}${o["event type"]}_${o["event name"]}_title"`;
+      const contentKey = content
+        ? `"${prefix}${o["event type"]}_${o["event name"]}_content"`
+        : "";
+
+      // 检测title键是否重复
+      const titleLine = `${titleKey}: "${title?.trim()}",`;
+      if (localeKeys.has(titleKey)) {
+        locales += `${indent(4)}// ${titleLine} // 重复键，需要人工核对\n`;
+      } else {
+        localeKeys.add(titleKey);
+        locales += `${indent(4)}${titleLine}\n`;
+      }
+
+      // 检测content键是否重复（如果存在）
+      if (content && contentKey) {
+        const contentLine = `${contentKey}: "${content?.trim()}",`;
+        if (localeKeys.has(contentKey)) {
+          locales += `${indent(4)}// ${contentLine} // 重复键，需要人工核对\n`;
+        } else {
+          localeKeys.add(contentKey);
+          locales += `${indent(4)}${contentLine}\n`;
+        }
+      }
+    });
+    return {
+      output,
+      locales,
+    };
+  };
+
+  /**
+   * 生成Timeline事件代码
+   */
+  const generateTimelineEventCode = async () => {
+    const table = await bitable.base.getActiveTable();
+    const fieldMetaList = await table.getFieldMetaList();
+
+    const fieldId = getFieldIdByName("测试", fieldMetaList);
+    // 写入这个单元格
+    if (fieldId && recordId) {
+      const { output,locales } = generateOutput("cdr_recording.cdr_advanced.detail.", [currentRowData]);
+
+      await table.setCellValue(fieldId, recordId, output);
+      
+      // 更新到编辑器
+      jsonEditorRef.current?.setValue(output + `/*\n${locales}*/`);
+
+      // Toast.success("写入成功");
+    }
+  };
+
   return (
     <main className="main">
       <div
@@ -203,6 +440,13 @@ export default function App() {
           onClick={() => format()}
         >
           格式化
+        </Button>
+        <Button
+          style={{ marginLeft: "8px" }}
+          theme="solid"
+          onClick={() => generateTimelineEventCode()}
+        >
+          生成Timeline事件代码
         </Button>
 
         {/* 群链接 */}
@@ -230,14 +474,21 @@ export default function App() {
           onChange={async (e) => {
             const checked = e.target.checked || false;
             setIsAutoSave(checked);
-            
+
             // 如果勾选自动保存，立即执行一次保存
-            if (checked && canSave && fieldId && recordId && !isSwitchingFieldRef.current) {
+            if (
+              checked &&
+              canSave &&
+              fieldId &&
+              recordId &&
+              !isSwitchingFieldRef.current
+            ) {
               const table = await bitable.base.getActiveTable();
               await table.setCellValue(
                 fieldId,
                 recordId,
-                JSON.stringify(jsonData, null, 2)
+                // JSON.stringify(jsonData, null, 2)
+                jsonData
               );
               Toast.success("已自动保存");
             }
