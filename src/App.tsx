@@ -19,9 +19,11 @@ export default function App() {
   const [recordId, setRecordId] = useState<string | undefined>(""); // 当前选中的recordId
   const [jsonData, setJsonData] = useState<Record<string, any>>({}); // 当前编辑的json数据
   const [isOnblurFormat, setIsOnblurFormat] = useState<boolean>(true); // 是否失焦时格式化
+  const [isAutoSave, setIsAutoSave] = useState<boolean>(true); // 是否自动保存
   const [canSave, setCanSave] = useState(true); // 检查当前是否能保存
 
   const isOnblurFormatRef = useRef(true);
+  const isAutoSaveRef = useRef(false);
   const jsonEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
   /**
@@ -115,7 +117,7 @@ export default function App() {
    * @param value 编辑器内容
    * @param event 事件对象
    */
-  const handleJsonEditChange = (
+  const handleJsonEditChange = async (
     value: string = ""
     // event: editor.IModelContentChangedEvent
   ) => {
@@ -124,6 +126,16 @@ export default function App() {
       const json = JSON.parse(value);
       setJsonData(json);
       setCanSave(true);
+
+      // 自动保存逻辑
+      if (isAutoSaveRef.current && fieldId && recordId) {
+        const table = await bitable.base.getActiveTable();
+        await table.setCellValue(
+          fieldId,
+          recordId,
+          JSON.stringify(json, null, 2)
+        );
+      }
     } catch (e) {
       setCanSave(false);
     }
@@ -153,13 +165,21 @@ export default function App() {
     isOnblurFormatRef.current = isOnblurFormat;
   }, [isOnblurFormat]);
 
+  /**
+   * 同步 isAutoSaveRef
+   * !这边需要用 ref 来立即更新值，避免闭包问题
+   */
+  useEffect(() => {
+    isAutoSaveRef.current = isAutoSave;
+  }, [isAutoSave]);
+
   const JumpToOfficialGroup = () => {
     window.open(
       "https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=954udc76-70e7-47c6-93eb-72da9f7f3b82",
       "_blank"
     );
   };
-  
+
   return (
     <main className="main">
       <div
@@ -175,15 +195,6 @@ export default function App() {
         >
           格式化
         </Button>
-        <Checkbox
-          style={{ marginLeft: "8px" }}
-          checked={isOnblurFormat}
-          onChange={(e) => {
-            setIsOnblurFormat(e.target.checked || false);
-          }}
-        >
-          失焦时格式化
-        </Checkbox>
 
         {/* 群链接 */}
         <Button
@@ -193,6 +204,26 @@ export default function App() {
         >
           官方群
         </Button>
+      </div>
+      <div style={{ marginBottom: "12px" }}>
+        <Checkbox
+          style={{ marginLeft: "8px" }}
+          checked={isOnblurFormat}
+          onChange={(e) => {
+            setIsOnblurFormat(e.target.checked || false);
+          }}
+        >
+          失焦时格式化
+        </Checkbox>
+        <Checkbox
+          style={{ marginLeft: "8px" }}
+          checked={isAutoSave}
+          onChange={(e) => {
+            setIsAutoSave(e.target.checked || false);
+          }}
+        >
+          自动保存
+        </Checkbox>
       </div>
 
       <JsonEditor

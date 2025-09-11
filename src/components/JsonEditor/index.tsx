@@ -32,7 +32,9 @@ const JsonEditor = ({ onEditorMount, value, handleChange }: JsonEditorProps) => 
         formatOnPaste: false, // 允许在粘贴时自动格式化代码
         formatOnType: false, // 允许在输入时自动格式化代码
         tabSize: 2, // 设置制表符的宽度为2个空格
-        fontSize: 14,
+        // fontSize: 14,
+        // 换行
+        wordWrap: "on", // 允许长行文本在编辑器中换行显示，避免水平滚动条
         automaticLayout: true, // 此属性设定后，编辑器会自动调整其布局以适应容器的大小变化。
         minimap: { enabled: true }, // 用于控制编辑器旁边是否显示一个小型的地图（Minimap），它提供了整个文档的概览，帮助用户快速定位代码位置。
         scrollBeyondLastLine: true, // 编辑器默认允许用户滚动到文档的最后一行之后，这个空白区域没有实际内容，只是一个视觉效果。当你将此选项设置为false时，用户滚动到底部时会被限制在文档的最后一行，无法继续滚动到没有内容的区域，这有时可以改善用户体验，特别是在文档较短时
