@@ -415,10 +415,13 @@ ${indent(4)}},
     const fieldId = getFieldIdByName("测试", fieldMetaList);
     // 写入这个单元格
     if (fieldId && recordId) {
-      const { output,locales } = generateOutput("cdr_recording.cdr_advanced.detail.", [currentRowData]);
+      const { output, locales } = generateOutput(
+        "cdr_recording.cdr_advanced.detail.",
+        [currentRowData]
+      );
 
       await table.setCellValue(fieldId, recordId, output);
-      
+
       // 更新到编辑器
       jsonEditorRef.current?.setValue(output + `/*\n${locales}*/`);
 
@@ -426,12 +429,17 @@ ${indent(4)}},
     }
   };
 
-  const [textAreaValue, setTextAreaValue] = useState("string");
-  const handleTextAreaChange = (value: string) => {
+  const [textAreaValue, setTextAreaValue] = useState("alert(123)");
+  const handleTextAreaChange = (value?: string) => {
+    if (!value) return;
+    console.log('%c [ value ]-435', 'font-size:13px; background:pink; color:#bf2c9f;', value)
     // console.log("TextArea changed:", eval(value));
+    // 存储前换行处理下，不然会报错
+    // const formattedValue = value.replace(/\n/g, "\n");
     setTextAreaValue(value);
-  }
+  };
   const handleTextAreaBtnClick = () => {
+    console.log('%c [  ]-441', 'font-size:13px; background:pink; color:#bf2c9f;', textAreaValue)
     try {
       const result = eval(textAreaValue);
       console.log("TextArea evaluated:", result);
@@ -440,11 +448,34 @@ ${indent(4)}},
     }
   };
 
+  const jsonEditorRef2 = useRef<editor.IStandaloneCodeEditor | null>(null);
+  /**
+   * 编辑器挂载事件处理
+   * @param editor 编辑器实例
+   * @param monaco Monaco实例
+   */
+  const handleEditorMount2 = (
+    editor: editor.IStandaloneCodeEditor
+    // monaco: Monaco
+  ) => {
+    jsonEditorRef2.current = editor;
+    // 监听失焦事件
+    // editor.onDidBlurEditorText(() => {
+    //   handleBlur();
+    // });
+  };
+
   return (
     <main className="main">
-      <TextArea onChange={handleTextAreaChange}>
+      {/* <TextArea onChange={handleTextAreaChange}>
         sss
-      </TextArea>
+      </TextArea> */}
+
+      <JsonEditor
+        height="250px"
+        onEditorMount={handleEditorMount2}
+        handleChange={handleTextAreaChange}
+      />
       <Button onClick={() => handleTextAreaBtnClick()}>按钮</Button>
       <div
         style={{ marginBottom: "12px", display: "flex", alignItems: "center" }}
@@ -517,6 +548,7 @@ ${indent(4)}},
       </div>
 
       <JsonEditor
+        height="calc(100vh - 250px - 12px - 32px - 24px - 12px)"
         onEditorMount={handleEditorMount}
         handleChange={handleJsonEditChange}
       />
