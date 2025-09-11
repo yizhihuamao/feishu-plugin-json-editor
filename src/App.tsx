@@ -442,8 +442,7 @@ ${indent(4)}},
     }
   };
 
-  const scripts = `
-(()=>{
+  const scripts = `(()=>{
   /**
    * 生成输出
    * @param {*} prefix
