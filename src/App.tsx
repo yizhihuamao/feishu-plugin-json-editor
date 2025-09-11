@@ -425,10 +425,11 @@ ${indent(4)}},
     const fieldId = getFieldIdByName("测试", fieldMetaList);
     // 写入这个单元格
     if (fieldId && recordId) {
-      const { output, locales } = generateOutput(
-        "cdr_recording.cdr_advanced.detail.",
-        [currentRowData]
-      );
+      // const { output, locales } = generateOutput(
+      //   "cdr_recording.cdr_advanced.detail.",
+      //   [currentRowData]
+      // );
+      const { output, locales } = eval(textAreaValue);
 
       await table.setCellValue(fieldId, recordId, output);
 
@@ -439,6 +440,7 @@ ${indent(4)}},
     }
   };
 
+  // 自定义脚本内容
   const [textAreaValue, setTextAreaValue] = useState(`(()=>{
   return currentRowData['通话场景'];
 })()`);
