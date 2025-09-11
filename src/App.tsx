@@ -227,8 +227,20 @@ export default function App() {
         <Checkbox
           style={{ marginLeft: "8px" }}
           checked={isAutoSave}
-          onChange={(e) => {
-            setIsAutoSave(e.target.checked || false);
+          onChange={async (e) => {
+            const checked = e.target.checked || false;
+            setIsAutoSave(checked);
+            
+            // 如果勾选自动保存，立即执行一次保存
+            if (checked && canSave && fieldId && recordId && !isSwitchingFieldRef.current) {
+              const table = await bitable.base.getActiveTable();
+              await table.setCellValue(
+                fieldId,
+                recordId,
+                JSON.stringify(jsonData, null, 2)
+              );
+              Toast.success("已自动保存");
+            }
           }}
         >
           自动保存
