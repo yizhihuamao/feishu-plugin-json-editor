@@ -581,7 +581,7 @@ ${indent(4)}},
   };
       const { output,locales } = generateOutput("cdr_recording.cdr_advanced.detail.", [currentRowData]);
 
-// return JSON.stringify(currentRowData)
+// return JSON.stringify(currentRowData, null, 4);
 return output + \`/*\\n\${locales} */\`;
 })()`;
 
