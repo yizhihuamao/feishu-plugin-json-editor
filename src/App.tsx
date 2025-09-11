@@ -24,6 +24,7 @@ export default function App() {
 
   const isOnblurFormatRef = useRef(true);
   const isAutoSaveRef = useRef(false);
+  const isSwitchingFieldRef = useRef(false); // 标记是否正在切换字段
   const jsonEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
   /**
@@ -36,6 +37,9 @@ export default function App() {
     if (!fieldId || !recordId) {
       return;
     }
+
+    // 标记开始切换字段，临时禁用自动保存
+    isSwitchingFieldRef.current = true;
 
     // 1. 获取当前活动表格
     const table = await bitable.base.getActiveTable();
@@ -56,6 +60,11 @@ export default function App() {
       setJsonData({});
       jsonEditorRef.current?.setValue("{}");
     }
+
+    // 切换完成后，重新启用自动保存
+    setTimeout(() => {
+      isSwitchingFieldRef.current = false;
+    }, 100);
   };
 
   // 监听选区变化
@@ -127,8 +136,8 @@ export default function App() {
       setJsonData(json);
       setCanSave(true);
 
-      // 自动保存逻辑
-      if (isAutoSaveRef.current && fieldId && recordId) {
+      // 自动保存逻辑 - 只有在不是切换字段的情况下才执行
+      if (isAutoSaveRef.current && !isSwitchingFieldRef.current && fieldId && recordId) {
         const table = await bitable.base.getActiveTable();
         await table.setCellValue(
           fieldId,
