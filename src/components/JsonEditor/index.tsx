@@ -23,7 +23,7 @@ const JsonEditor = ({ onEditorMount, value, handleChange }: JsonEditorProps) => 
     <Editor
       onMount={handleEditorDidMount}
       height="100vh"
-      defaultLanguage="json"
+      defaultLanguage="javascript"
       defaultValue={JSON.stringify(INIT_SCHEMA, null, 2)}
       value={value}
       onChange={handleChange}
@@ -31,7 +31,7 @@ const JsonEditor = ({ onEditorMount, value, handleChange }: JsonEditorProps) => 
       options={{
         formatOnPaste: false, // 允许在粘贴时自动格式化代码
         formatOnType: false, // 允许在输入时自动格式化代码
-        tabSize: 2, // 设置制表符的宽度为2个空格
+        tabSize: 4, // 设置制表符的宽度为2个空格
         // fontSize: 14,
         // 换行
         wordWrap: "on", // 允许长行文本在编辑器中换行显示，避免水平滚动条
