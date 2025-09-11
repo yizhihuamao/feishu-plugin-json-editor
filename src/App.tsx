@@ -1,6 +1,6 @@
 import "./App.css";
 import { bitable, IEventCbCtx } from "@lark-base-open/js-sdk";
-import { Button, Checkbox, Toast } from "@douyinfe/semi-ui";
+import { Button, Checkbox, TextArea, Toast } from "@douyinfe/semi-ui";
 import { useState, useEffect, useRef } from "react";
 import JsonEditor from "./components/JsonEditor";
 import { editor } from "monaco-editor";
@@ -426,8 +426,26 @@ ${indent(4)}},
     }
   };
 
+  const [textAreaValue, setTextAreaValue] = useState("string");
+  const handleTextAreaChange = (value: string) => {
+    // console.log("TextArea changed:", eval(value));
+    setTextAreaValue(value);
+  }
+  const handleTextAreaBtnClick = () => {
+    try {
+      const result = eval(textAreaValue);
+      console.log("TextArea evaluated:", result);
+    } catch (error) {
+      console.error("Error evaluating TextArea:", error);
+    }
+  };
+
   return (
     <main className="main">
+      <TextArea onChange={handleTextAreaChange}>
+        sss
+      </TextArea>
+      <Button onClick={() => handleTextAreaBtnClick()}>按钮</Button>
       <div
         style={{ marginBottom: "12px", display: "flex", alignItems: "center" }}
       >
