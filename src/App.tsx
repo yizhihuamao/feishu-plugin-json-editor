@@ -153,6 +153,10 @@ export default function App() {
    * 更新所选的单元格
    */
   const updateRecord = async () => {
+    // 未选中则抛错方法
+    if (!currentRowData) {
+      return Toast.error("请先选择一个单元格");
+    }
     const table = await bitable.base.getActiveTable();
 
     // if (!canSave) {
@@ -411,6 +415,10 @@ ${indent(4)}},
    * 生成Timeline事件代码
    */
   const generateTimelineEventCode = async () => {
+    // 未选中则抛错方法
+    if (!currentRowData) {
+      return Toast.error("请先选择一个单元格");
+    }
     const table = await bitable.base.getActiveTable();
     const fieldMetaList = await table.getFieldMetaList();
 
@@ -431,7 +439,9 @@ ${indent(4)}},
     }
   };
 
-  const [textAreaValue, setTextAreaValue] = useState("");
+  const [textAreaValue, setTextAreaValue] = useState(`(()=>{
+  return currentRowData['通话场景'];
+})()`);
   const handleTextAreaChange = (value?: string) => {
     if (!value) return;
     setTextAreaValue(value);
@@ -439,6 +449,10 @@ ${indent(4)}},
   const handleTextAreaBtnClick = (e: any) => {
     // 防止冒泡
     e.stopPropagation();
+    // 未选中则抛错方法
+    if (!currentRowData) {
+      return Toast.error("请先选择一个单元格");
+    }
     try {
       const result = eval(textAreaValue);
       Modal.info({
@@ -474,22 +488,36 @@ ${indent(4)}},
     // });
   };
 
+  const getCurrentCell = () => {
+    if (currentRowData) {
+      if (currentRowData?.["场景描述"]) {
+        return `，当前：${currentRowData?.["场景描述"]}`;
+      }
+      if (currentRowData?.["id"]) {
+        return `，当前：${currentRowData?.["id"] || ""}`;
+      }
+      return "，当前：已选中";
+    }
+    return "，当前：未选中";
+  };
+
   return (
     <main className="main">
       <Collapse defaultActiveKey={["2"]} keepDOM accordion>
         <Collapse.Panel
-          header="自定义处理脚本："
+          header={`自定义处理脚本${getCurrentCell()}`}
           itemKey="1"
           extra={<Button onClick={handleTextAreaBtnClick}>测试</Button>}
         >
           <JsonEditor
+            defaultValue={textAreaValue}
             height="calc(100vh - 200px)"
             onEditorMount={handleEditorMount2}
             handleChange={handleTextAreaChange}
           />
         </Collapse.Panel>
         <Collapse.Panel
-          header={`更新单元格(当前：${currentRowData?.['场景描述'] || '未选中'})：`}
+          header={`更新单元格${getCurrentCell()}`}
           itemKey="2"
           extra={
             <Button
