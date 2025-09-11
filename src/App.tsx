@@ -561,16 +561,38 @@ ${indent(4)}},
 
 // return JSON.stringify(currentRowData)
 return output + \`/*\\n\${locales} */\`;
-})()`
+})()`;
+
+  // 在组件顶部添加常量
+  const SCRIPT_STORAGE_KEY = "custom_script_content";
+
+  // 修改默认脚本的获取逻辑
+  const getDefaultScript = () => {
+    // 优先从 localStorage 读取
+    const savedScript = localStorage.getItem(SCRIPT_STORAGE_KEY);
+    if (savedScript) {
+      return savedScript;
+    }
+
+    // 如果 localStorage 中没有，则返回默认脚本
+    return scripts;
+  };
 
   // 自定义脚本内容
-  const [textAreaValue, setTextAreaValue] = useState(scripts);
-//   const [textAreaValue, setTextAreaValue] = useState(`(()=>{
-//   return currentRowData['通话场景'];
-// })()`);
+  const [textAreaValue, setTextAreaValue] = useState(getDefaultScript());
+  //   const [textAreaValue, setTextAreaValue] = useState(`(()=>{
+  //   return currentRowData['通话场景'];
+  // })()`);
   const handleTextAreaChange = (value?: string) => {
     if (!value) return;
     setTextAreaValue(value);
+
+    // 保存到 localStorage
+    try {
+      localStorage.setItem(SCRIPT_STORAGE_KEY, value);
+    } catch (error) {
+      console.warn("Failed to save script to localStorage:", error);
+    }
   };
   const handleTextAreaBtnClick = (e: any) => {
     // 防止冒泡
