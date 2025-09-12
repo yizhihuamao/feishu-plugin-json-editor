@@ -584,7 +584,7 @@ ${indent(4)}},
   return output + \`/*\\n\${locales} */\`;`;
 
   // 在组件顶部添加常量
-  const SCRIPT_STORAGE_KEY = "custom_script_content";
+  const SCRIPT_STORAGE_KEY = "custom_script_content_js";
 
   // 修改默认脚本的获取逻辑
   const getDefaultScript = () => {
