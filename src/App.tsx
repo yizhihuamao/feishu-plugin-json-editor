@@ -411,6 +411,20 @@ ${indent(4)}},
     };
   };
 
+  const errorModal = (error: Error) => {
+    return Modal.error({
+      title: "脚本执行错误",
+      content: (
+        // 自动换行
+        <div style={{ wordBreak: "break-all" }}>
+          {(error as Error).message}
+          {/* {String(error)} */}
+        </div>
+      ),
+      onOk() {},
+    });
+  };
+
   /**
    * 生成Timeline事件代码
    */
@@ -430,15 +444,19 @@ ${indent(4)}},
       //   [currentRowData]
       // );
       // const { output, locales } = eval(textAreaValue);
-      const output = eval(`(()=>{\n${textAreaValue}\n})()`);
-
-      await table.setCellValue(fieldId, recordId, output);
-
-      // 更新到编辑器
-      jsonEditorRef.current?.setValue(output);
-      // jsonEditorRef.current?.setValue(output + `/*\n${locales}*/`);
-
-      // Toast.success("写入成功");
+      try {
+        const output = eval(`(()=>{\n${textAreaValue}\n})()`);
+        
+        await table.setCellValue(fieldId, recordId, output);
+        
+        // 更新到编辑器
+        jsonEditorRef.current?.setValue(output);
+        // jsonEditorRef.current?.setValue(output + `/*\n${locales}*/`);
+        
+        // Toast.success("写入成功");
+      } catch (error) {
+        errorModal(error as Error);
+      }
     }
   };
 
@@ -636,6 +654,7 @@ ${indent(4)}},
         onOk() {},
       });
     } catch (error) {
+      errorModal(error as Error);
       console.error("Error evaluating TextArea:", error);
     }
   };
