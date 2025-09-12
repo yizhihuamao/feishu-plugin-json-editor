@@ -575,6 +575,8 @@ ${indent(4)}},
             height="400px"
             onEditorMount={handleEditorMount2}
             handleChange={handleTextAreaChange}
+            // showLanguageSelector={true}
+            // storageKey="custom_script_language"
           />
         </Collapse.Panel>
         <Collapse.Panel
@@ -652,6 +654,8 @@ ${indent(4)}},
             height="400px"
             onEditorMount={handleEditorMount}
             handleChange={handleJsonEditChange}
+            showLanguageSelector={true}
+            storageKey="main_editor_language"
           />
         </Collapse.Panel>
       </Collapse>

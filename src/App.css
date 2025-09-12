@@ -18,3 +18,10 @@
   font-size: 14px !important;
   min-height: 400px;
 }
+.semi-select-selection-text {
+  color: #fff;
+}
+/* 第二个子div */
+.semi-select-selection > div > div > input div:nth-child(2) {
+  color: #fff;
+}
