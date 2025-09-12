@@ -430,7 +430,7 @@ ${indent(4)}},
       //   [currentRowData]
       // );
       // const { output, locales } = eval(textAreaValue);
-      const output = eval(textAreaValue);
+      const output = eval(`(()=>{\n${textAreaValue}\n})()`);
 
       await table.setCellValue(fieldId, recordId, output);
 
@@ -442,8 +442,7 @@ ${indent(4)}},
     }
   };
 
-  const scripts = `(()=>{
-  /**
+  const scriptsContent = `/**
    * 缩进方法
    */
   const indent = (num) => {
@@ -579,11 +578,10 @@ ${indent(4)}},
       locales,
     };
   };
-      const { output,locales } = generateOutput("cdr_recording.cdr_advanced.detail.", [currentRowData]);
+  const { output,locales } = generateOutput("cdr_recording.cdr_advanced.detail.", [currentRowData]);
 
-// return JSON.stringify(currentRowData, null, 4);
-return output + \`/*\\n\${locales} */\`;
-})()`;
+  // return JSON.stringify(currentRowData, null, 4);
+  return output + \`/*\\n\${locales} */\`;`;
 
   // 在组件顶部添加常量
   const SCRIPT_STORAGE_KEY = "custom_script_content";
@@ -596,8 +594,8 @@ return output + \`/*\\n\${locales} */\`;
       return savedScript;
     }
 
-    // 如果 localStorage 中没有，则返回默认脚本
-    return scripts;
+    // 如果 localStorage 中没有，则返回默认脚本（不包含外层包装）
+    return scriptsContent;
   };
 
   // 自定义脚本内容
@@ -624,7 +622,8 @@ return output + \`/*\\n\${locales} */\`;
       return Toast.error("请先选择一个单元格");
     }
     try {
-      const result = eval(textAreaValue);
+      // 执行时自动添加外层包装
+      const result = eval(`(()=>{\n${textAreaValue}\n})()`);
       Modal.info({
         modalContentClass: "json-editor-modal",
         title: "执行结果",
@@ -660,9 +659,6 @@ return output + \`/*\\n\${locales} */\`;
 
   const getCurrentCell = () => {
     if (currentRowData) {
-      if (currentRowData?.["场景描述"]) {
-        return `，当前：${currentRowData?.["场景描述"]}`;
-      }
       if (currentRowData?.["id"]) {
         return `，当前：${currentRowData?.["id"] || ""}`;
       }
