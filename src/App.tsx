@@ -561,7 +561,7 @@ ${indent(4)}},
     <main className="main">
       <Collapse defaultActiveKey={["2"]} keepDOM>
         <Collapse.Panel
-          header={`自定义处理脚本${getCurrentCell()}`}
+          header={`自定义处理脚本(JS)${getCurrentCell()}`}
           itemKey="1"
           extra={
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
