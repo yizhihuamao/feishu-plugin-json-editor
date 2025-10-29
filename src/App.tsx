@@ -1,4 +1,4 @@
-import "./App.css";
+import "./App.less";
 import { bitable, IEventCbCtx } from "@lark-base-open/js-sdk";
 import { Button, Checkbox, Collapse, Modal, Toast } from "@douyinfe/semi-ui";
 import { useState, useEffect, useRef } from "react";
