@@ -659,15 +659,6 @@ ${indent(4)}},
           />
         </Collapse.Panel>
       </Collapse>
-      {/* <h4 style={{ marginBottom: 4 }}>
-        自定义处理脚本：
-        <Button onClick={() => handleTextAreaBtnClick()}>测试</Button>
-      </h4> */}
-      {/* <JsonEditor
-        height="300px"
-        onEditorMount={handleEditorMount2}
-        handleChange={handleTextAreaChange}
-      /> */}
     </main>
   );
 }
